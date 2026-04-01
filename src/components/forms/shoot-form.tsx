@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -20,6 +20,7 @@ import { Loader2, Check } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import type { Shoot } from "@/types";
+import { motionDuration, motionEase, withReducedMotion } from "@/lib/motion";
 
 interface ShootFormProps {
   open: boolean;
@@ -48,24 +49,39 @@ export function ShootForm({
     formState: { errors },
   } = useForm<ShootFormData>({
     resolver: zodResolver(shootSchema),
-    defaultValues: initialData
-      ? {
-          title: initialData.title || "",
-          address: initialData.address,
-          latitude: initialData.latitude,
-          longitude: initialData.longitude,
-          shoot_date: initialData.shoot_date || "",
-          notes: initialData.notes || "",
-        }
-      : {
-          title: "",
-          address: "",
-          latitude: 0,
-          longitude: 0,
-          shoot_date: "",
-          notes: "",
-        },
+    defaultValues: {
+      title: "",
+      address: "",
+      latitude: 0,
+      longitude: 0,
+      shoot_date: "",
+      notes: "",
+    },
   });
+
+  useEffect(() => {
+    if (open) {
+      reset(
+        initialData
+          ? {
+              title: initialData.title || "",
+              address: initialData.address,
+              latitude: initialData.latitude,
+              longitude: initialData.longitude,
+              shoot_date: initialData.shoot_date || "",
+              notes: initialData.notes || "",
+            }
+          : {
+              title: "",
+              address: "",
+              latitude: 0,
+              longitude: 0,
+              shoot_date: "",
+              notes: "",
+            }
+      );
+    }
+  }, [open, initialData, reset]);
 
   const addressValue = watch("address");
 
@@ -86,7 +102,7 @@ export function ShootForm({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent>
+      <SheetContent className="data-[state=open]:duration-200 data-[state=closed]:duration-150">
         <SheetHeader>
           <SheetTitle>
             {initialData ? "Edit Shoot" : "Add Shoot"}
@@ -98,9 +114,20 @@ export function ShootForm({
           </SheetDescription>
         </SheetHeader>
 
-        <form
+        <motion.form
           onSubmit={handleSubmit(handleFormSubmit)}
           className="mt-6 space-y-4"
+          initial={withReducedMotion(
+            prefersReducedMotion,
+            { opacity: 1, y: 0 },
+            { opacity: 0, y: 6 }
+          )}
+          animate={{ opacity: 1, y: 0 }}
+          transition={withReducedMotion(
+            prefersReducedMotion,
+            { duration: 0 },
+            { duration: motionDuration.base, ease: motionEase.out }
+          )}
         >
           <div className="space-y-2">
             <Label htmlFor="title">Title (optional)</Label>
@@ -123,11 +150,27 @@ export function ShootForm({
               }}
               placeholder="Search for a location..."
             />
-            {errors.address && (
-              <p className="text-xs text-destructive-foreground">
-                {errors.address.message}
-              </p>
-            )}
+            <AnimatePresence initial={false}>
+              {errors.address && (
+                <motion.p
+                  initial={withReducedMotion(
+                    prefersReducedMotion,
+                    { opacity: 1, y: 0 },
+                    { opacity: 0, y: -4 }
+                  )}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={withReducedMotion(
+                    prefersReducedMotion,
+                    { duration: 0 },
+                    { duration: motionDuration.fast, ease: motionEase.out }
+                  )}
+                  className="text-xs text-destructive-foreground"
+                >
+                  {errors.address.message}
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
 
           <div className="space-y-2">
@@ -154,9 +197,18 @@ export function ShootForm({
               {submitState === "loading" && (
                 <motion.span
                   key="loading"
-                  initial={prefersReducedMotion ? false : { opacity: 0 }}
+                  initial={withReducedMotion<false | { opacity: number; y: number }>(
+                    prefersReducedMotion,
+                    false,
+                    { opacity: 0, y: 2 }
+                  )}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
+                  transition={withReducedMotion(
+                    prefersReducedMotion,
+                    { duration: 0 },
+                    { duration: motionDuration.fast, ease: motionEase.out }
+                  )}
                   className="flex items-center gap-2"
                 >
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -166,8 +218,17 @@ export function ShootForm({
               {submitState === "success" && (
                 <motion.span
                   key="success"
-                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.8 }}
+                  initial={withReducedMotion<false | { opacity: number; scale: number; y: number }>(
+                    prefersReducedMotion,
+                    false,
+                    { opacity: 0, scale: 0.95, y: 2 }
+                  )}
                   animate={{ opacity: 1, scale: 1 }}
+                  transition={withReducedMotion(
+                    prefersReducedMotion,
+                    { duration: 0 },
+                    { duration: motionDuration.fast, ease: motionEase.out }
+                  )}
                   className="flex items-center gap-2"
                 >
                   <Check className="h-4 w-4" />
@@ -177,15 +238,24 @@ export function ShootForm({
               {submitState === "idle" && (
                 <motion.span
                   key="idle"
-                  initial={prefersReducedMotion ? false : { opacity: 0 }}
+                  initial={withReducedMotion<false | { opacity: number; y: number }>(
+                    prefersReducedMotion,
+                    false,
+                    { opacity: 0, y: 2 }
+                  )}
                   animate={{ opacity: 1 }}
+                  transition={withReducedMotion(
+                    prefersReducedMotion,
+                    { duration: 0 },
+                    { duration: motionDuration.fast, ease: motionEase.out }
+                  )}
                 >
                   {initialData ? "Update" : "Add Shoot"}
                 </motion.span>
               )}
             </AnimatePresence>
           </Button>
-        </form>
+        </motion.form>
       </SheetContent>
     </Sheet>
   );

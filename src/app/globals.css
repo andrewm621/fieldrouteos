@@ -76,6 +76,25 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  button,
+  a[href],
+  select,
+  label[for],
+  [role="button"],
+  [type="button"],
+  [type="submit"],
+  [type="reset"],
+  [data-clickable],
+  summary {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled] {
+    cursor: default;
+  }
 }
 
 /* Mapbox overrides */
@@ -105,12 +124,13 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.18s ease, background-color 0.18s ease;
   box-shadow: 0 2px 4px rgb(0 0 0 / 0.15);
 }
 
 .photographer-marker:hover {
-  transform: scale(1.15);
+  transform: scale(1.1);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.2);
 }
 
 .photographer-marker.in-radius {
@@ -128,17 +148,19 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.18s ease;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
 }
 
 .shoot-marker:hover {
-  transform: scale(1.15);
+  transform: scale(1.1);
+  box-shadow: 0 5px 12px rgb(0 0 0 / 0.25);
 }
 
 .shoot-marker.selected {
   border-color: oklch(0.488 0.243 264.376);
-  transform: scale(1.2);
+  transform: scale(1.15);
+  box-shadow: 0 0 0 3px rgb(99 102 241 / 0.2), 0 6px 14px rgb(0 0 0 / 0.25);
 }
 
 @keyframes pin-drop {

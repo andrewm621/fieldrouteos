@@ -36,12 +36,20 @@ export function AddressAutocomplete({
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [sessionToken, setSessionToken] = useState("");
+  const [userLocation, setUserLocation] = useState<{ lng: number; lat: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     setSessionToken(crypto.randomUUID());
+  }, []);
+
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => setUserLocation({ lng: pos.coords.longitude, lat: pos.coords.latitude }),
+      () => {} // silent fallback on denial
+    );
   }, []);
 
   const searchAddress = useCallback(
@@ -56,10 +64,13 @@ export function AddressAutocomplete({
       if (!token) return;
 
       try {
+        const proximityParam = userLocation
+          ? `&proximity=${userLocation.lng},${userLocation.lat}`
+          : "";
         const res = await fetch(
           `https://api.mapbox.com/search/searchbox/v1/suggest?q=${encodeURIComponent(
             query
-          )}&access_token=${token}&session_token=${sessionToken}&types=address,poi&country=us&limit=5`
+          )}&access_token=${token}&session_token=${sessionToken}&types=address,poi&country=us&limit=5${proximityParam}`
         );
         const data = await res.json();
         if (data.suggestions) {
@@ -70,7 +81,7 @@ export function AddressAutocomplete({
         console.error("Search error:", err);
       }
     },
-    [sessionToken]
+    [sessionToken, userLocation]
   );
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {

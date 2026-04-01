@@ -6,10 +6,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
-import { Camera, Navigation } from "lucide-react";
+import { AlertTriangle, Camera, Download, Navigation } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { DEFAULT_PHOTOGRAPHER_COLOR } from "@/lib/constants";
 import type { ProximityResult, Shoot } from "@/types";
 import { cn } from "@/lib/utils";
+import { exportProximityCSV } from "@/lib/export";
+import { toast } from "sonner";
 
 interface ProximityPanelProps {
   shoot: Shoot;
@@ -89,9 +94,25 @@ export function ProximityPanel({
         <span className="text-xs font-medium">
           {withinRadius.length} photographer{withinRadius.length !== 1 ? "s" : ""} in range
         </span>
-        <Badge variant="secondary" className="text-[10px]">
-          {results.length} total
-        </Badge>
+        <div className="flex items-center gap-1.5">
+          {results.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 gap-1 px-1.5 text-[10px]"
+              onClick={() => {
+                exportProximityCSV(shoot, results);
+                toast.success("Exported proximity report");
+              }}
+            >
+              <Download className="h-3 w-3" />
+              Export
+            </Button>
+          )}
+          <Badge variant="secondary" className="text-[10px]">
+            {results.length} total
+          </Badge>
+        </div>
       </div>
 
       {results.length === 0 ? (
@@ -126,20 +147,23 @@ export function ProximityPanel({
                 >
                   <CardContent className="flex items-center gap-3 p-2.5">
                     <div
-                      className={cn(
-                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
-                        result.isWithinRadius
-                          ? "bg-emerald-500/10"
-                          : "bg-muted"
-                      )}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                      style={{
+                        backgroundColor: result.isWithinRadius
+                          ? `color-mix(in oklch, ${result.photographer.color || DEFAULT_PHOTOGRAPHER_COLOR} 15%, transparent)`
+                          : undefined,
+                      }}
                     >
                       <Camera
                         className={cn(
                           "h-3.5 w-3.5",
-                          result.isWithinRadius
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-muted-foreground"
+                          !result.isWithinRadius && "text-muted-foreground"
                         )}
+                        style={
+                          result.isWithinRadius
+                            ? { color: result.photographer.color || DEFAULT_PHOTOGRAPHER_COLOR }
+                            : undefined
+                        }
                       />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -155,6 +179,17 @@ export function ProximityPanel({
                             {result.photographer.label}
                           </Badge>
                         )}
+                        {result.photographer.max_distance_miles != null &&
+                          result.distanceMiles > result.photographer.max_distance_miles && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                Exceeds max travel distance ({result.photographer.max_distance_miles} mi)
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1 text-xs">

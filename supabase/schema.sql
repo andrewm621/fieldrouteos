@@ -13,7 +13,9 @@ create table if not exists photographers (
   latitude float not null,
   longitude float not null,
   created_at timestamptz default now(),
-  updated_at timestamptz default now()
+  updated_at timestamptz default now(),
+  color text,
+  max_distance_miles float
 );
 
 -- Shoots

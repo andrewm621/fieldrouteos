@@ -4,15 +4,11 @@ import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from "@/components/ui/tooltip";
 import { MapWithRadius } from "@/components/map/map-with-radius";
 import { PhotographerList } from "@/components/sidebar/photographer-list";
 import { ShootList } from "@/components/sidebar/shoot-list";
 import { ProximityPanel } from "@/components/sidebar/proximity-panel";
+import { PhotographerDetail } from "@/components/sidebar/photographer-detail";
 import { PhotographerForm } from "@/components/forms/photographer-form";
 import { ShootForm } from "@/components/forms/shoot-form";
 import { Header } from "@/components/layout/header";
@@ -22,6 +18,7 @@ import { useProximitySearch } from "@/hooks/use-proximity-search";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import {
   Camera,
+  Download,
   MapPin,
   Plus,
   PanelLeftClose,
@@ -30,6 +27,8 @@ import {
 import { toast } from "sonner";
 import type { Photographer, Shoot } from "@/types";
 import type { PhotographerFormData, ShootFormData } from "@/lib/validations";
+import { motionDuration, motionEase, withReducedMotion } from "@/lib/motion";
+import { exportPhotographerRosterCSV } from "@/lib/export";
 
 export function Dashboard() {
   const {
@@ -58,6 +57,8 @@ export function Dashboard() {
   const [editingPhotographer, setEditingPhotographer] =
     useState<Photographer | null>(null);
   const [editingShoot, setEditingShoot] = useState<Shoot | null>(null);
+  const [detailPhotographer, setDetailPhotographer] =
+    useState<Photographer | null>(null);
 
   const prefersReducedMotion = useReducedMotion();
 
@@ -88,6 +89,8 @@ export function Dashboard() {
         address: data.address,
         latitude: data.latitude,
         longitude: data.longitude,
+        color: data.color || null,
+        max_distance_miles: data.max_distance_miles ?? null,
       });
       toast.success("Photographer added");
     } catch {
@@ -105,6 +108,8 @@ export function Dashboard() {
         address: data.address,
         latitude: data.latitude,
         longitude: data.longitude,
+        color: data.color || null,
+        max_distance_miles: data.max_distance_miles ?? null,
       });
       toast.success("Photographer updated");
       setEditingPhotographer(null);
@@ -170,7 +175,7 @@ export function Dashboard() {
   };
 
   const handlePhotographerClick = useCallback((photographer: Photographer) => {
-    toast.info(`${photographer.name} — ${photographer.address}`);
+    setDetailPhotographer(photographer);
   }, []);
 
   return (
@@ -184,52 +189,64 @@ export function Dashboard() {
             width: sidebarOpen ? 360 : 0,
             opacity: sidebarOpen ? 1 : 0,
           }}
-          transition={
-            prefersReducedMotion
-              ? { duration: 0 }
-              : { duration: 0.25, ease: "easeInOut" }
-          }
+          transition={withReducedMotion(
+            prefersReducedMotion,
+            { duration: 0 },
+            {
+              width: {
+                duration: motionDuration.slow + 0.06,
+                ease: motionEase.out,
+              },
+              opacity: {
+                duration: motionDuration.base,
+                ease: motionEase.inOut,
+              },
+            }
+          )}
           className="shrink-0 overflow-hidden border-r border-border bg-sidebar"
         >
           <div className="flex h-full w-[360px] flex-col">
             {/* Sidebar header */}
             <div className="flex items-center justify-between px-4 py-3">
               <h2 className="text-sm font-semibold">Directory</h2>
-              <div className="flex gap-1">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => {
-                        setEditingPhotographer(null);
-                        setPhotographerFormOpen(true);
-                      }}
-                    >
-                      <Camera className="h-3.5 w-3.5" />
-                      <Plus className="h-2.5 w-2.5 absolute bottom-1.5 right-1.5" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Add photographer</TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => {
-                        setEditingShoot(null);
-                        setShootFormOpen(true);
-                      }}
-                    >
-                      <MapPin className="h-3.5 w-3.5" />
-                      <Plus className="h-2.5 w-2.5 absolute bottom-1.5 right-1.5" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Add shoot</TooltipContent>
-                </Tooltip>
+              <div className="flex gap-1.5">
+                {photographers.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 gap-1 px-2 text-xs"
+                    onClick={() => {
+                      exportPhotographerRosterCSV(photographers);
+                      toast.success("Exported photographer roster");
+                    }}
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  className="h-7 gap-1 px-2.5 text-xs"
+                  onClick={() => {
+                    setEditingShoot(null);
+                    setShootFormOpen(true);
+                  }}
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  Add Shoot
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-7 gap-1 px-2.5 text-xs"
+                  onClick={() => {
+                    setEditingPhotographer(null);
+                    setPhotographerFormOpen(true);
+                  }}
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  Add Photographer
+                </Button>
               </div>
             </div>
 
@@ -238,7 +255,19 @@ export function Dashboard() {
             {/* Scrollable content */}
             <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
               {/* Photographers section */}
-              <div>
+              <motion.div
+                initial={withReducedMotion(
+                  prefersReducedMotion,
+                  { opacity: 1, y: 0 },
+                  { opacity: 0, y: 6 }
+                )}
+                animate={{ opacity: 1, y: 0 }}
+                transition={withReducedMotion(
+                  prefersReducedMotion,
+                  { duration: 0 },
+                  { duration: motionDuration.base, ease: motionEase.out }
+                )}
+              >
                 <div className="mb-2 flex items-center gap-2">
                   <Camera className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -248,6 +277,7 @@ export function Dashboard() {
                 <PhotographerList
                   photographers={photographers}
                   loading={photographersLoading}
+                  selectedPhotographerId={detailPhotographer?.id}
                   onAdd={() => {
                     setEditingPhotographer(null);
                     setPhotographerFormOpen(true);
@@ -257,13 +287,26 @@ export function Dashboard() {
                     setPhotographerFormOpen(true);
                   }}
                   onDelete={handleDeletePhotographer}
+                  onSelect={handlePhotographerClick}
                 />
-              </div>
+              </motion.div>
 
               <Separator />
 
               {/* Shoots section */}
-              <div>
+              <motion.div
+                initial={withReducedMotion(
+                  prefersReducedMotion,
+                  { opacity: 1, y: 0 },
+                  { opacity: 0, y: 6 }
+                )}
+                animate={{ opacity: 1, y: 0 }}
+                transition={withReducedMotion(
+                  prefersReducedMotion,
+                  { duration: 0 },
+                  { duration: motionDuration.base, ease: motionEase.out, delay: 0.03 }
+                )}
+              >
                 <div className="mb-2 flex items-center gap-2">
                   <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -285,18 +328,32 @@ export function Dashboard() {
                   onDelete={handleDeleteShoot}
                   onSelect={setSelectedShoot}
                 />
-              </div>
+              </motion.div>
 
               {/* Proximity panel */}
               {selectedShoot && (
                 <>
                   <Separator />
-                  <ProximityPanel
-                    shoot={selectedShoot}
-                    results={proximityResults}
-                    radiusMiles={radiusMiles}
-                    onRadiusChange={setRadiusMiles}
-                  />
+                  <motion.div
+                    initial={withReducedMotion(
+                      prefersReducedMotion,
+                      { opacity: 1, y: 0 },
+                      { opacity: 0, y: 6 }
+                    )}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={withReducedMotion(
+                      prefersReducedMotion,
+                      { duration: 0 },
+                      { duration: motionDuration.base, ease: motionEase.out, delay: 0.05 }
+                    )}
+                  >
+                    <ProximityPanel
+                      shoot={selectedShoot}
+                      results={proximityResults}
+                      radiusMiles={radiusMiles}
+                      onRadiusChange={setRadiusMiles}
+                    />
+                  </motion.div>
                 </>
               )}
             </div>
@@ -307,60 +364,52 @@ export function Dashboard() {
         <div className="relative flex-1">
           {/* Sidebar toggle */}
           <div className="absolute left-3 top-3 z-10">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-8 w-8 bg-background shadow-sm"
-                  onClick={() => setSidebarOpen(!sidebarOpen)}
-                >
-                  {sidebarOpen ? (
-                    <PanelLeftClose className="h-4 w-4" />
-                  ) : (
-                    <PanelLeftOpen className="h-4 w-4" />
-                  )}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                {sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-              </TooltipContent>
-            </Tooltip>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 bg-background px-2.5 shadow-sm text-xs"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+            >
+              {sidebarOpen ? (
+                <>
+                  <PanelLeftClose className="h-4 w-4" />
+                  Hide
+                </>
+              ) : (
+                <>
+                  <PanelLeftOpen className="h-4 w-4" />
+                  Show
+                </>
+              )}
+            </Button>
           </div>
 
           {/* Floating add buttons when sidebar is closed */}
           {!sidebarOpen && (
             <div className="absolute right-3 bottom-6 z-10 flex flex-col gap-2">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="icon"
-                    className="h-10 w-10 rounded-full shadow-lg"
-                    onClick={() => {
-                      setEditingPhotographer(null);
-                      setPhotographerFormOpen(true);
-                    }}
-                  >
-                    <Camera className="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="left">Add photographer</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="icon"
-                    className="h-10 w-10 rounded-full shadow-lg"
-                    onClick={() => {
-                      setEditingShoot(null);
-                      setShootFormOpen(true);
-                    }}
-                  >
-                    <MapPin className="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="left">Add shoot</TooltipContent>
-              </Tooltip>
+              <Button
+                size="sm"
+                className="gap-1.5 rounded-full px-3 shadow-lg"
+                onClick={() => {
+                  setEditingShoot(null);
+                  setShootFormOpen(true);
+                }}
+              >
+                <MapPin className="h-4 w-4" />
+                Add Shoot
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="gap-1.5 rounded-full px-3 shadow-lg"
+                onClick={() => {
+                  setEditingPhotographer(null);
+                  setPhotographerFormOpen(true);
+                }}
+              >
+                <Camera className="h-4 w-4" />
+                Add Photographer
+              </Button>
             </div>
           )}
 
@@ -368,6 +417,7 @@ export function Dashboard() {
             photographers={photographers}
             shoots={shoots}
             selectedShoot={selectedShoot}
+            selectedPhotographer={detailPhotographer}
             radiusMiles={radiusMiles}
             onShootSelect={setSelectedShoot}
             onPhotographerClick={handlePhotographerClick}
@@ -399,6 +449,20 @@ export function Dashboard() {
         }}
         onSubmit={editingShoot ? handleUpdateShoot : handleAddShoot}
         initialData={editingShoot}
+      />
+
+      <PhotographerDetail
+        open={detailPhotographer !== null}
+        onOpenChange={(open) => {
+          if (!open) setDetailPhotographer(null);
+        }}
+        photographer={detailPhotographer}
+        shoots={shoots}
+        onEdit={(p) => {
+          setEditingPhotographer(p);
+          setPhotographerFormOpen(true);
+        }}
+        onDelete={handleDeletePhotographer}
       />
     </div>
   );

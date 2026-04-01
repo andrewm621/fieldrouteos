@@ -6,6 +6,8 @@ export const photographerSchema = z.object({
   address: z.string().min(1, "Address is required"),
   latitude: z.number(),
   longitude: z.number(),
+  color: z.string().optional(),
+  max_distance_miles: z.number().nullable().optional(),
 });
 
 export const shootSchema = z.object({

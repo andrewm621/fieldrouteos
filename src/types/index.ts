@@ -5,6 +5,8 @@ export interface Photographer {
   address: string;
   latitude: number;
   longitude: number;
+  color: string | null;
+  max_distance_miles: number | null;
   created_at: string;
   updated_at: string;
 }
